@@ -5,6 +5,18 @@ const { pathToFileURL } = require('node:url');
 let serverHandle = null;
 let mainWindow = null;
 
+// Guard against late async pipe errors when child engines or sockets close
+process.on('uncaughtException', (err) => {
+  const code = err && err.code;
+  if (code === 'EPIPE' || code === 'ECONNRESET' || code === 'ERR_STREAM_DESTROYED') {
+    return;
+  }
+  console.error('[x象棋] uncaughtException:', err);
+  try {
+    dialog.showErrorBox('x象棋 运行异常', String(err && err.stack ? err.stack : err));
+  } catch { /* ignore */ }
+});
+
 // Single-instance lock: clicking shortcut focuses existing x象棋 window
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {

@@ -83,17 +83,31 @@ function attachWebSocket(socket, onMessage, onClose) {
   let closed = false;
   let fragChunks = [];
 
-  const sendText = (text) => {
-    if (!closed && socket.writable) {
-      socket.write(encodeWsFrame(text, 0x01));
+  const safeSocketWrite = (data, cb) => {
+    if (closed || !socket || socket.destroyed || !socket.writable) return false;
+    try {
+      socket.write(data, (err) => {
+        if (err) close();
+        else cb?.();
+      });
+      return true;
+    } catch {
+      close();
+      return false;
     }
+  };
+
+  const sendText = (text) => {
+    safeSocketWrite(encodeWsFrame(text, 0x01));
   };
 
   const close = () => {
     if (closed) return;
     closed = true;
     try {
-      if (socket.writable) socket.end(encodeWsFrame(Buffer.alloc(0), 0x08));
+      if (socket && !socket.destroyed && socket.writable) {
+        socket.end(encodeWsFrame(Buffer.alloc(0), 0x08), () => {});
+      }
     } catch { /* ignore */ }
     onClose?.();
   };
@@ -138,7 +152,7 @@ function attachWebSocket(socket, onMessage, onClose) {
         return;
       }
       if (opcode === 0x09) {
-        if (!closed && socket.writable) socket.write(encodeWsFrame(payload, 0x0a));
+        safeSocketWrite(encodeWsFrame(payload, 0x0a));
         continue;
       }
       if (opcode === 0x0a) continue;
@@ -148,7 +162,9 @@ function attachWebSocket(socket, onMessage, onClose) {
         if (fin) {
           const full = Buffer.concat(fragChunks);
           fragChunks = [];
-          onMessage?.(full.toString('utf8'));
+          try {
+            onMessage?.(full.toString('utf8'));
+          } catch { /* ignore */ }
         }
       }
     }
@@ -159,6 +175,37 @@ function attachWebSocket(socket, onMessage, onClose) {
   socket.on('end', close);
 
   return { sendText, close };
+}
+
+function safeWriteStdin(proc, text, endAfter = false) {
+  if (!proc || proc.exitCode !== null || proc.killed) return false;
+  const stdin = proc.stdin;
+  if (!stdin || stdin.destroyed || !stdin.writable) return false;
+  try {
+    stdin.write(text, () => {
+      if (endAfter && !stdin.destroyed) {
+        try { stdin.end(); } catch { /* ignore */ }
+      }
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function pipeFileSafe(filePath, res) {
+  const stream = fs.createReadStream(filePath);
+  stream.on('error', () => {
+    if (!res.headersSent) {
+      try { res.writeHead(404); res.end('Not found'); } catch { /* ignore */ }
+    } else {
+      try { res.destroy(); } catch { /* ignore */ }
+    }
+  });
+  res.on('error', () => {
+    try { stream.destroy(); } catch { /* ignore */ }
+  });
+  stream.pipe(res);
 }
 
 export function startServer({
@@ -205,7 +252,7 @@ export function startServer({
       const target = fs.existsSync(distNnue) ? distNnue : sharedNnue;
       if (fs.existsSync(target)) {
         res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
-        fs.createReadStream(target).pipe(res);
+        pipeFileSafe(target, res);
         return;
       }
     }
@@ -221,27 +268,48 @@ export function startServer({
     }
     const ext = path.extname(filePath).toLowerCase();
     res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
-    fs.createReadStream(filePath).pipe(res);
+    pipeFileSafe(filePath, res);
   });
 
   function spawnEngineBridge(socket, bin, cwd, label) {
     let proc = null;
+    let killTimer = null;
+
+    const cleanupProc = (sendQuit) => {
+      if (!proc) return;
+      const p = proc;
+      proc = null;
+      activeProcs.delete(p);
+      if (killTimer) {
+        clearTimeout(killTimer);
+        killTimer = null;
+      }
+      if (sendQuit && p.exitCode === null && !p.killed) {
+        safeWriteStdin(p, 'quit\n', true);
+        killTimer = setTimeout(() => {
+          killTimer = null;
+          try {
+            if (p.exitCode === null && !p.killed) p.kill('SIGKILL');
+          } catch { /* ignore */ }
+        }, 300);
+        killTimer.unref?.();
+      } else {
+        try { p.stdin?.end(); } catch { /* ignore */ }
+        try {
+          if (p.exitCode === null && !p.killed) p.kill('SIGKILL');
+        } catch { /* ignore */ }
+      }
+    };
 
     const ws = attachWebSocket(
       socket,
       (msg) => {
-        if (proc && proc.stdin.writable) {
-          proc.stdin.write(msg.endsWith('\n') ? msg : msg + '\n');
+        if (proc) {
+          safeWriteStdin(proc, msg.endsWith('\n') ? msg : msg + '\n');
         }
       },
       () => {
-        if (proc) {
-          const p = proc;
-          proc = null;
-          activeProcs.delete(p);
-          try { p.stdin.write('quit\n'); } catch { /* ignore */ }
-          setTimeout(() => { try { p.kill('SIGKILL'); } catch { /* ignore */ } }, 300);
-        }
+        cleanupProc(true);
       }
     );
 
@@ -259,6 +327,17 @@ export function startServer({
       ws.close();
       return;
     }
+
+    // Crucial: attach error handlers on all child streams so EPIPE never crashes main process
+    proc.stdin?.on('error', () => {});
+    proc.stdout?.on('error', () => {});
+    proc.stderr?.on('error', () => {});
+
+    proc.on('error', (err) => {
+      ws.sendText(`info string ${label} process error: ${err.message}\n`);
+      cleanupProc(false);
+      ws.close();
+    });
 
     let buffer = '';
     proc.stdout.on('data', (chunk) => {
@@ -278,20 +357,28 @@ export function startServer({
     proc.on('exit', () => {
       if (proc) activeProcs.delete(proc);
       proc = null;
+      if (killTimer) {
+        clearTimeout(killTimer);
+        killTimer = null;
+      }
       ws.close();
     });
   }
 
   server.on('upgrade', (req, socket) => {
+    socket.on('error', () => {
+      try { socket.destroy(); } catch { /* ignore */ }
+    });
+
     const reqPath = (req.url || '').split('?')[0];
     if (reqPath !== '/ws/uci' && reqPath !== '/ws/jieqi-uci') {
-      socket.destroy();
+      try { socket.destroy(); } catch { /* ignore */ }
       return;
     }
 
     const key = req.headers['sec-websocket-key'];
     if (!key) {
-      socket.destroy();
+      try { socket.destroy(); } catch { /* ignore */ }
       return;
     }
 
@@ -300,15 +387,22 @@ export function startServer({
       .update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
       .digest('base64');
 
-    socket.write(
-      [
-        'HTTP/1.1 101 Switching Protocols',
-        'Upgrade: websocket',
-        'Connection: Upgrade',
-        `Sec-WebSocket-Accept: ${accept}`,
-        '\r\n',
-      ].join('\r\n')
-    );
+    try {
+      if (socket.destroyed || !socket.writable) return;
+      socket.write(
+        [
+          'HTTP/1.1 101 Switching Protocols',
+          'Upgrade: websocket',
+          'Connection: Upgrade',
+          `Sec-WebSocket-Accept: ${accept}`,
+          '\r\n',
+        ].join('\r\n'),
+        () => {}
+      );
+    } catch {
+      try { socket.destroy(); } catch { /* ignore */ }
+      return;
+    }
 
     if (reqPath === '/ws/jieqi-uci') {
       spawnEngineBridge(socket, resolveJieqiBinary(jieqiDir), jieqiDir, 'AB-JChess 2.1');
@@ -319,11 +413,13 @@ export function startServer({
 
   const stopAll = () => {
     for (const p of activeProcs) {
-      try { p.stdin.write('quit\n'); } catch { /* ignore */ }
-      try { p.kill('SIGKILL'); } catch { /* ignore */ }
+      safeWriteStdin(p, 'quit\n', true);
+      try {
+        if (p.exitCode === null && !p.killed) p.kill('SIGKILL');
+      } catch { /* ignore */ }
     }
     activeProcs.clear();
-    server.close();
+    try { server.close(); } catch { /* ignore */ }
   };
 
   return new Promise((resolve, reject) => {

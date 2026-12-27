@@ -2,7 +2,7 @@
   "name": "x-xiangqi",
   "productName": "x象棋",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "x象棋 — 象棋与揭棋AI桌面版（内置 Pikafish 2026-09-06 & AB-JChess 2.1 NNUE）",
   "author": "x象棋",
   "type": "module",

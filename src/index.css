@@ -1710,3 +1710,29 @@ html[data-theme="dark"] .panel-header {
   }
 }
 
+/* Mobile / Android WebView touch polish */
+html, body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+.btn, .nav-btn, .tool-btn, .ts-trigger {
+  touch-action: manipulation;
+}
+@supports (padding: env(safe-area-inset-top)) {
+  .top-toolbar,
+  .subpage-header,
+  .edit-topbar {
+    padding-top: max(0px, env(safe-area-inset-top));
+  }
+  .theme-switcher-fab {
+    top: calc(7px + env(safe-area-inset-top));
+    right: calc(10px + env(safe-area-inset-right));
+  }
+}
+@media (max-width: 1360px) {
+  .settings-main {
+    padding-top: 52px;
+  }
+}
+
+
