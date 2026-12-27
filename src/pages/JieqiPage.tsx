@@ -52,6 +52,7 @@ import {
 } from '../core/jieqi';
 import { jieqiEngineClient, type JieqiEngineState } from '../core/jieqiEngineClient';
 import { playSound } from '../core/audio';
+import { storage } from '../store/storage';
 import { Board, type BoardArrow } from '../components/Board';
 import { EvalBar } from '../components/EvalBar';
 import { EvalGraph } from '../components/EvalGraph';
@@ -95,16 +96,42 @@ export const JieqiPage: React.FC<{
   settings: AppSettings;
   onToast: (msg: string) => void;
 }> = ({ settings, onToast }) => {
+  const savedJieqi = useMemo(
+    () =>
+      storage.loadSession<{
+        tree?: JieqiTreeState;
+        revealMode?: 'random' | 'manual';
+        flipped?: boolean;
+        mirrored?: boolean;
+      }>('jieqiSession'),
+    []
+  );
+
   const [tree, setTree] = useState<JieqiTreeState>(() => {
+    if (
+      savedJieqi?.tree &&
+      savedJieqi.tree.rootId &&
+      savedJieqi.tree.nodes &&
+      savedJieqi.tree.nodes[savedJieqi.tree.currentId]
+    ) {
+      return savedJieqi.tree;
+    }
     const root = createRootJieqiNode();
     return { rootId: root.id, nodes: { [root.id]: root }, currentId: root.id };
   });
-  const [revealMode, setRevealMode] = useState<'random' | 'manual'>('random');
+  const [revealMode, setRevealMode] = useState<'random' | 'manual'>(
+    savedJieqi?.revealMode === 'manual' ? 'manual' : 'random'
+  );
   const [leftTab, setLeftTab] = useState<'move' | 'pieces'>('move');
   const [leftW, setLeftW] = useState(268);
   const [rightW, setRightW] = useState(282);
-  const [flipped, setFlipped] = useState(false);
-  const [mirrored, setMirrored] = useState(false);
+  const [flipped, setFlipped] = useState(savedJieqi?.flipped ?? false);
+  const [mirrored, setMirrored] = useState(savedJieqi?.mirrored ?? false);
+
+  // Auto-save Jieqi game tree & view orientation synchronously so switching pages never loses the game
+  useEffect(() => {
+    storage.saveSession('jieqiSession', { tree, revealMode, flipped, mirrored });
+  }, [tree, revealMode, flipped, mirrored]);
   const [selected, setSelected] = useState<Pos | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [aiRed, setAiRed] = useState(false);

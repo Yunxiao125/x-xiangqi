@@ -15,6 +15,7 @@ import {
   type JieqiPool,
 } from '../core/jieqi';
 import { playSound } from '../core/audio';
+import { storage } from '../store/storage';
 import { Board } from '../components/Board';
 
 interface JieqiPlayPageProps {
@@ -35,6 +36,22 @@ interface PlaySnapshot {
   halfMovesNoCapture: number;
 }
 
+interface JieqiPlaySession {
+  phase: 'setup' | 'playing';
+  clockId: string;
+  diffTimes: boolean;
+  redMin: number;
+  blackMin: number;
+  incSec: number;
+  visibility: CapturedVisibility;
+  threatHint: boolean;
+  naturalLimitHint: boolean;
+  history: PlaySnapshot[];
+  redSec: number;
+  blackSec: number;
+  gameOver: string | null;
+}
+
 const CLOCK_PRESETS: { id: string; label: string; baseMin: number; inc: number }[] = [
   { id: 'none', label: '无限制', baseMin: 0, inc: 0 },
   { id: '10+5', label: '10+5', baseMin: 10, inc: 5 },
@@ -44,23 +61,47 @@ const CLOCK_PRESETS: { id: string; label: string; baseMin: number; inc: number }
 ];
 
 export const JieqiPlayPage: React.FC<JieqiPlayPageProps> = ({ settings, onBack, onToast }) => {
-  const [phase, setPhase] = useState<'setup' | 'playing'>('setup');
-  const [clockId, setClockId] = useState('none');
-  const [diffTimes, setDiffTimes] = useState(false);
-  const [redMin, setRedMin] = useState(10);
-  const [blackMin, setBlackMin] = useState(10);
-  const [incSec, setIncSec] = useState(5);
-  const [visibility, setVisibility] = useState<CapturedVisibility>('capturer');
-  const [threatHint, setThreatHint] = useState(false);
-  const [naturalLimitHint, setNaturalLimitHint] = useState(true);
+  const saved = useMemo(() => storage.loadSession<JieqiPlaySession>('jieqiPlaySession'), []);
 
-  const [history, setHistory] = useState<PlaySnapshot[]>([]);
-  const [redSec, setRedSec] = useState(0);
-  const [blackSec, setBlackSec] = useState(0);
+  const [phase, setPhase] = useState<'setup' | 'playing'>(
+    saved?.phase === 'playing' && saved.history?.length ? 'playing' : 'setup'
+  );
+  const [clockId, setClockId] = useState(saved?.clockId || 'none');
+  const [diffTimes, setDiffTimes] = useState(saved?.diffTimes ?? false);
+  const [redMin, setRedMin] = useState(saved?.redMin ?? 10);
+  const [blackMin, setBlackMin] = useState(saved?.blackMin ?? 10);
+  const [incSec, setIncSec] = useState(saved?.incSec ?? 5);
+  const [visibility, setVisibility] = useState<CapturedVisibility>(saved?.visibility || 'capturer');
+  const [threatHint, setThreatHint] = useState(saved?.threatHint ?? false);
+  const [naturalLimitHint, setNaturalLimitHint] = useState(saved?.naturalLimitHint ?? true);
+
+  const [history, setHistory] = useState<PlaySnapshot[]>(saved?.history || []);
+  const [redSec, setRedSec] = useState(saved?.redSec ?? 0);
+  const [blackSec, setBlackSec] = useState(saved?.blackSec ?? 0);
   const [selected, setSelected] = useState<Pos | null>(null);
   const [peekRed, setPeekRed] = useState(false);
   const [peekBlack, setPeekBlack] = useState(false);
-  const [gameOver, setGameOver] = useState<string | null>(null);
+  const [gameOver, setGameOver] = useState<string | null>(saved?.gameOver ?? null);
+
+  // Auto-save Jieqi play session so switching pages keeps the game intact
+  useEffect(() => {
+    const payload: JieqiPlaySession = {
+      phase,
+      clockId,
+      diffTimes,
+      redMin,
+      blackMin,
+      incSec,
+      visibility,
+      threatHint,
+      naturalLimitHint,
+      history,
+      redSec,
+      blackSec,
+      gameOver,
+    };
+    storage.saveSession('jieqiPlaySession', payload);
+  }, [phase, clockId, diffTimes, redMin, blackMin, incSec, visibility, threatHint, naturalLimitHint, history, redSec, blackSec, gameOver]);
 
   const cur = history[history.length - 1];
   const hasClock = clockId !== 'none';

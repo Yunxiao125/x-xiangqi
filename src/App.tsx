@@ -86,21 +86,32 @@ export function App() {
       const parsed = parseAnyGameText(window.location.hash);
       return buildTreeFromMoves(parsed.fen || START_FEN, parsed.moves);
     }
+    const saved = storage.loadSession<{ tree?: GameTree; meta?: GameMeta }>('analyzeSession');
+    if (saved?.tree && saved.tree.rootId && saved.tree.nodes && saved.tree.nodes[saved.tree.currentId]) {
+      return saved.tree;
+    }
     return createRootTree(START_FEN);
   });
 
-  const [meta, setMeta] = useState<GameMeta>(() => ({
-    id: `local_${Date.now().toString(36)}`,
-    title: '未命名棋谱',
-    red: '红方',
-    black: '黑方',
-    event: '本地对局',
-    date: new Date().toISOString().slice(0, 10),
-    result: '*',
-    source: 'local',
-    updatedAt: Date.now(),
-    folderId: 'uncategorized',
-  }));
+  const [meta, setMeta] = useState<GameMeta>(() => {
+    const { searchParams } = parseHashRoute();
+    if (!searchParams.get('fen') && !searchParams.get('moves')) {
+      const saved = storage.loadSession<{ tree?: GameTree; meta?: GameMeta }>('analyzeSession');
+      if (saved?.meta?.id) return saved.meta;
+    }
+    return {
+      id: `local_${Date.now().toString(36)}`,
+      title: '未命名棋谱',
+      red: '红方',
+      black: '黑方',
+      event: '本地对局',
+      date: new Date().toISOString().slice(0, 10),
+      result: '*',
+      source: 'local',
+      updatedAt: Date.now(),
+      folderId: 'uncategorized',
+    };
+  });
 
   const [engineState, setEngineState] = useState<EngineStateEvent>(() => engineClient.getState());
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -158,6 +169,11 @@ export function App() {
       });
     });
   }, []);
+
+  // Persist current Xiangqi analysis tree & meta synchronously so switching or refreshing never loses moves
+  useEffect(() => {
+    storage.saveSession('analyzeSession', { tree, meta });
+  }, [tree, meta]);
 
   // Show onboarding tour on first load if desired (non-blocking)
   useEffect(() => {

@@ -13,7 +13,25 @@ import {
 } from '../core/board';
 import { engineClient } from '../core/engineClient';
 import { playSound } from '../core/audio';
+import { storage } from '../store/storage';
 import { Board } from '../components/Board';
+
+interface PlaySession {
+  phase: 'setup' | 'playing';
+  mode: 'ai' | 'local';
+  style: 'balanced' | 'attack' | 'greedy';
+  level: number;
+  playAs: 'w' | 'random' | 'b';
+  handicapId: string;
+  timeMin: number;
+  startFen: string;
+  fenHistory: string[];
+  moveHistory: string[];
+  playerSide: Side;
+  gameOverMsg: string | null;
+  redSec: number;
+  blackSec: number;
+}
 
 interface PlayPageProps {
   initialFen?: string;
@@ -47,25 +65,64 @@ export const PlayPage: React.FC<PlayPageProps> = ({
   onAnalyzeGame,
   onToast,
 }) => {
-  const [phase, setPhase] = useState<'setup' | 'playing'>(initialFen ? 'playing' : 'setup');
-  const [mode, setMode] = useState<'ai' | 'local'>('ai');
-  const [style, setStyle] = useState<'balanced' | 'attack' | 'greedy'>('balanced');
-  const [level, setLevel] = useState(5);
-  const [playAs, setPlayAs] = useState<'w' | 'random' | 'b'>('w');
-  const [handicapId, setHandicapId] = useState('even');
-  const [timeMin, setTimeMin] = useState(0); // 0 = unlimited
+  const saved = useMemo(
+    () => (initialFen ? null : storage.loadSession<PlaySession>('playSession')),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  const [phase, setPhase] = useState<'setup' | 'playing'>(
+    initialFen ? 'playing' : saved?.phase || 'setup'
+  );
+  const [mode, setMode] = useState<'ai' | 'local'>(saved?.mode || 'ai');
+  const [style, setStyle] = useState<'balanced' | 'attack' | 'greedy'>(saved?.style || 'balanced');
+  const [level, setLevel] = useState(saved?.level ?? 5);
+  const [playAs, setPlayAs] = useState<'w' | 'random' | 'b'>(saved?.playAs || 'w');
+  const [handicapId, setHandicapId] = useState(saved?.handicapId || 'even');
+  const [timeMin, setTimeMin] = useState(saved?.timeMin ?? 0); // 0 = unlimited
   const [showOptions, setShowOptions] = useState(false);
 
   // Active game state
-  const [startFen, setStartFen] = useState(initialFen || START_FEN);
-  const [fenHistory, setFenHistory] = useState<string[]>([initialFen || START_FEN]);
-  const [moveHistory, setMoveHistory] = useState<string[]>([]);
-  const [playerSide, setPlayerSide] = useState<Side>('w');
+  const [startFen, setStartFen] = useState(initialFen || saved?.startFen || START_FEN);
+  const [fenHistory, setFenHistory] = useState<string[]>(
+    initialFen
+      ? [initialFen]
+      : saved?.fenHistory && saved.fenHistory.length > 0
+        ? saved.fenHistory
+        : [START_FEN]
+  );
+  const [moveHistory, setMoveHistory] = useState<string[]>(
+    initialFen ? [] : saved?.moveHistory || []
+  );
+  const [playerSide, setPlayerSide] = useState<Side>(saved?.playerSide || 'w');
   const [selected, setSelected] = useState<Pos | null>(null);
   const [thinking, setThinking] = useState(false);
-  const [gameOverMsg, setGameOverMsg] = useState<string | null>(null);
-  const [redSec, setRedSec] = useState(0);
-  const [blackSec, setBlackSec] = useState(0);
+  const [gameOverMsg, setGameOverMsg] = useState<string | null>(
+    initialFen ? null : saved?.gameOverMsg ?? null
+  );
+  const [redSec, setRedSec] = useState(saved?.redSec ?? 0);
+  const [blackSec, setBlackSec] = useState(saved?.blackSec ?? 0);
+
+  // Auto-save active play session so navigating away and returning keeps the game
+  useEffect(() => {
+    const payload: PlaySession = {
+      phase,
+      mode,
+      style,
+      level,
+      playAs,
+      handicapId,
+      timeMin,
+      startFen,
+      fenHistory,
+      moveHistory,
+      playerSide,
+      gameOverMsg,
+      redSec,
+      blackSec,
+    };
+    storage.saveSession('playSession', payload);
+  }, [phase, mode, style, level, playAs, handicapId, timeMin, startFen, fenHistory, moveHistory, playerSide, gameOverMsg, redSec, blackSec]);
 
   const curFen = fenHistory[fenHistory.length - 1];
   const parsed = useMemo(() => parseFen(curFen), [curFen]);

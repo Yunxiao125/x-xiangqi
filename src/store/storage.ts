@@ -31,6 +31,10 @@ const KEYS = {
   feedback: 'pkf_feedback_v1',
   profile: 'pkf_profile_v1',
   tourDone: 'pkf_tour_done_v1',
+  analyzeSession: 'pkf_session_analyze_v1',
+  playSession: 'pkf_session_play_v1',
+  jieqiSession: 'pkf_session_jieqi_v1',
+  jieqiPlaySession: 'pkf_session_jieqi_play_v1',
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -345,6 +349,16 @@ export const storage = {
 
   clearAllLocalData() {
     Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
+  },
+
+  loadSession<T>(key: 'analyzeSession' | 'playSession' | 'jieqiSession' | 'jieqiPlaySession'): T | null {
+    return readJson<T | null>(KEYS[key], null);
+  },
+  saveSession(key: 'analyzeSession' | 'playSession' | 'jieqiSession' | 'jieqiPlaySession', value: unknown) {
+    writeJson(KEYS[key], value);
+  },
+  clearSession(key: 'analyzeSession' | 'playSession' | 'jieqiSession' | 'jieqiPlaySession') {
+    try { localStorage.removeItem(KEYS[key]); } catch { /* ignore */ }
   },
 
   createStarterGame(): SavedGame {
