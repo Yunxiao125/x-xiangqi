@@ -1361,7 +1361,7 @@ button {
 
 /* Reserve right space on subpage headers for floating ThemeSwitcher */
 .subpage-header {
-  padding-right: 184px;
+  padding-right: 198px;
 }
 
 /* Extend dark board dimming, move chips, score pills & red PV moves to all Ink themes */
