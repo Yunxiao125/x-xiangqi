@@ -1,0 +1,131 @@
+{
+  "name": "x-xiangqi",
+  "productName": "x象棋",
+  "private": true,
+  "version": "1.0.0",
+  "description": "x象棋 — 象棋与揭棋AI桌面版（内置 Pikafish 2026-09-06 & AB-JChess 2.1 NNUE）",
+  "author": "x象棋",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "start": "node server.mjs",
+    "electron:win": "npm run build && electron-builder --win nsis portable --x64",
+    "electron:linux": "npm run build && electron-builder --linux AppImage --x64"
+  },
+  "dependencies": {
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "oxlint": "^1.98.0",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5"
+  },
+  "build": {
+    "appId": "com.xxiangqi.desktop",
+    "productName": "x象棋",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "server.mjs",
+      "package.json",
+      "!dist/engine/pikafish/pikafish.nnue"
+    ],
+    "extraResources": [
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "extraResources": [
+        {
+          "from": "engine/desktop/Pikafish-Windows-x86-64-universal.exe",
+          "to": "engine/desktop/Pikafish-Windows-x86-64-universal.exe"
+        },
+        {
+          "from": "engine/desktop/pikafish.nnue",
+          "to": "engine/desktop/pikafish.nnue"
+        },
+        {
+          "from": "engine/jieqi/abjchess-windows-x86-64.exe",
+          "to": "engine/jieqi/abjchess-windows-x86-64.exe"
+        },
+        {
+          "from": "engine/jieqi/abjchess-20261215.nnue",
+          "to": "engine/jieqi/abjchess-20261215.nnue"
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "x象棋-${version}-win-x64-portable.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "x象棋",
+      "artifactName": "x象棋-Setup-${version}-win-x64.exe"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "category": "Game",
+      "artifactName": "x象棋-${version}-linux-x64.AppImage",
+      "extraResources": [
+        {
+          "from": "engine/desktop/Pikafish-Linux-x86-64-universal",
+          "to": "engine/desktop/Pikafish-Linux-x86-64-universal"
+        },
+        {
+          "from": "engine/desktop/pikafish.nnue",
+          "to": "engine/desktop/pikafish.nnue"
+        },
+        {
+          "from": "engine/jieqi/abjchess-linux-x86-64",
+          "to": "engine/jieqi/abjchess-linux-x86-64"
+        },
+        {
+          "from": "engine/jieqi/abjchess-20261215.nnue",
+          "to": "engine/jieqi/abjchess-20261215.nnue"
+        }
+      ]
+    }
+  }
+}

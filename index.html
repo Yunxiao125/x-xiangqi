@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="x象棋桌面完全解锁版：内置原生 Pikafish 2026-09-06 象棋引擎、AB-JChess 2.1 (2026-12-15 NNUE) 顶级揭棋引擎、棋谱库、杀法题库、错题本与多主题系统。" />
+    <title>x象棋</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='29' fill='%23b8252a' stroke='%23ffffff' stroke-width='3'/><text x='32' y='43' font-size='34' text-anchor='middle' fill='white' font-family='serif'>帅</text></svg>" />
+    <script>
+      (function () {
+        var themes = {
+          bombarda: '#12161a',
+          patronus: '#050b12',
+          obsidian: '#070b10',
+          light: '#ffffff',
+          dark: '#14171c'
+        };
+        var fcolors = { gold: 1, ice: 1, silver: 1 };
+        var fonts = { brush: 1, magic: 1, xiaowei: 1, song: 1, system: 1 };
+        var t = 'bombarda', f = 'brush', c = '';
+        try {
+          var st = localStorage.getItem('site_theme');
+          var sf = localStorage.getItem('site_font');
+          var sc = localStorage.getItem('site_fcolor');
+          var pk = JSON.parse(localStorage.getItem('pkf_settings_v1') || '{}');
+          var ng = JSON.parse(localStorage.getItem('nangao_ui_v1') || '{}');
+          if (themes[pk.uiTheme]) t = pk.uiTheme;
+          else if (themes[st]) t = st;
+          else if (themes[ng.theme]) t = ng.theme;
+          if (fonts[pk.uiFont]) f = pk.uiFont;
+          else if (fonts[sf]) f = sf;
+          else if (fonts[ng.font]) f = ng.font;
+          if (fcolors[pk.uiFontColor]) c = pk.uiFontColor;
+          else if (fcolors[sc]) c = sc;
+          else if (fcolors[ng.fcolor]) c = ng.fcolor;
+        } catch (e) {}
+        document.documentElement.setAttribute('data-theme', t);
+        if (f === 'system') document.documentElement.removeAttribute('data-font');
+        else document.documentElement.setAttribute('data-font', f);
+        if (c) document.documentElement.setAttribute('data-fcolor', c);
+        else document.documentElement.removeAttribute('data-fcolor');
+        document.documentElement.style.backgroundColor = themes[t];
+        document.documentElement.style.colorScheme = t === 'light' ? 'light' : 'dark';
+      })();
+    </script>
+    <link rel="stylesheet" href="/theme-template/theme.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

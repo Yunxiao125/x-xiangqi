@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="bombarda" data-font="brush">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="./favicon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>墨码书室 · 主题模板预览</title>
+
+  <!-- 防闪烁首屏预设：提前同步本地存储的 3 种主题、3 种字体颜色与 4 种字体 -->
+  <script>
+    (function () {
+      var themes = { bombarda: "#12161a", patronus: "#050b12", obsidian: "#070b10" };
+      var fcolors = { gold: 1, ice: 1, silver: 1 };
+      var fonts = { brush: 1, magic: 1, xiaowei: 1, song: 1 };
+      var t = "bombarda", f = "brush", c = "";
+      try {
+        var st = localStorage.getItem("site_theme");
+        var sf = localStorage.getItem("site_font");
+        var sc = localStorage.getItem("site_fcolor");
+        var ng = JSON.parse(localStorage.getItem("nangao_ui_v1") || "{}");
+        if (themes[st]) t = st;
+        else if (themes[ng.theme]) t = ng.theme;
+        if (fonts[sf]) f = sf;
+        else if (fonts[ng.font]) f = ng.font;
+        if (fcolors[sc]) c = sc;
+        else if (fcolors[ng.fcolor]) c = ng.fcolor;
+      } catch (e) {}
+      document.documentElement.setAttribute("data-theme", t);
+      document.documentElement.setAttribute("data-font", f);
+      if (c) document.documentElement.setAttribute("data-fcolor", c);
+      document.documentElement.style.backgroundColor = themes[t];
+      document.documentElement.style.colorScheme = "dark";
+    })();
+  </script>
+
+  <link rel="stylesheet" href="./theme.css" />
+</head>
+<body>
+  <!-- 顶部毛玻璃导航栏 -->
+  <nav class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger-btn" type="button" aria-label="打开菜单">☰</button>
+      <button class="logo" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+        墨码书室<span>TEMPLATE</span>
+      </button>
+      <span class="active-crumb" data-theme-label>爆破圣银</span>
+    </div>
+
+    <div class="topbar-links">
+      <a href="#themes">三色主题</a>
+      <a href="#fonts">四种字体</a>
+      <a href="#fcolors">字体颜色</a>
+      <a href="#components">组件样式</a>
+      <a href="#usage">快速接入</a>
+
+      <div class="theme-ctl" role="group" aria-label="切换主题配色与字体颜色">
+        <button class="theme-dot" type="button" data-set-theme="bombarda" title="爆破圣银">
+          <i style="background:#cfdbe6"></i>
+        </button>
+        <button class="theme-dot" type="button" data-set-theme="patronus" title="守护神 · 冰蓝">
+          <i style="background:#60d0f2"></i>
+        </button>
+        <button class="theme-dot" type="button" data-set-theme="obsidian" title="暗夜墨黑 · 羊皮纸金">
+          <i style="background:#d6caa2"></i>
+        </button>
+        <button class="font-btn" type="button" data-cycle-font data-font-label title="点击切换四种字体">
+          字体：狂舞毛笔
+        </button>
+        <button class="font-btn" type="button" data-cycle-fcolor data-fcolor-label title="点击切换字体发光颜色（跟随主题 / 暗夜墨黑金晕 / 守护神暗黑冰蓝 / 爆破圣银星尘）">
+          字色：跟随主题
+        </button>
+      </div>
+    </div>
+
+    <div class="read-progress" aria-hidden="true"></div>
+  </nav>
+
+  <!-- 移动端抽屉菜单 -->
+  <div class="drawer-backdrop"></div>
+  <aside class="drawer" aria-label="移动端菜单">
+    <div class="drawer-head">
+      <div class="drawer-title">墨码书室</div>
+      <button class="drawer-close" type="button" aria-label="关闭菜单">✕</button>
+    </div>
+
+    <div class="drawer-group-title"><span>页面导航</span></div>
+    <nav class="drawer-nav">
+      <a class="nav-btn" href="#themes">🎨 三色主题切换</a>
+      <a class="nav-btn" href="#fonts">✒ 四种字体切换</a>
+      <a class="nav-btn" href="#fcolors">✨ 字体颜色发光</a>
+      <a class="nav-btn" href="#components">🧩 基础组件示例</a>
+      <a class="nav-btn" href="#usage">📦 快速接入指南</a>
+    </nav>
+
+    <div class="drawer-group-title"><span>配色主题（三种）</span></div>
+    <div class="drawer-theme-row">
+      <button class="theme-dot" type="button" data-set-theme="bombarda" title="爆破圣银">
+        <i style="background:#cfdbe6"></i>
+      </button>
+      <button class="theme-dot" type="button" data-set-theme="patronus" title="守护神 · 冰蓝">
+        <i style="background:#60d0f2"></i>
+      </button>
+      <button class="theme-dot" type="button" data-set-theme="obsidian" title="暗夜墨黑 · 羊皮纸金">
+        <i style="background:#d6caa2"></i>
+      </button>
+    </div>
+
+    <div class="drawer-group-title"><span>字体颜色（发光字色）</span></div>
+    <div class="drawer-theme-row">
+      <button class="theme-dot" type="button" data-set-fcolor="auto" title="跟随主题">
+        <i style="background:linear-gradient(135deg,#cfdbe6 33%,#60d0f2 33% 66%,#d6caa2 66%)"></i>
+      </button>
+      <button class="theme-dot" type="button" data-set-fcolor="gold" title="暗夜墨黑金晕">
+        <i style="background:#d6caa2"></i>
+      </button>
+      <button class="theme-dot" type="button" data-set-fcolor="ice" title="守护神暗黑冰蓝">
+        <i style="background:#60d0f2"></i>
+      </button>
+      <button class="theme-dot" type="button" data-set-fcolor="silver" title="爆破圣银星尘">
+        <i style="background:#cfdbe6"></i>
+      </button>
+    </div>
+    <button class="font-btn drawer-font-btn" type="button" data-cycle-fcolor data-fcolor-label>
+      字色：跟随主题
+    </button>
+
+    <div class="drawer-group-title"><span>显示字体（四种）</span></div>
+    <button class="font-btn drawer-font-btn" type="button" data-cycle-font data-font-label>
+      字体：狂舞毛笔
+    </button>
+  </aside>
+
+  <!-- Hero 首屏横幅 -->
+  <header class="hero">
+    <div class="bg-char" aria-hidden="true">墨</div>
+    <div class="hero-inner">
+      <div class="eyebrow">INK STUDIO · DESIGN SYSTEM TEMPLATE</div>
+      <h1>暗夜微光，<em>墨韵成章</em></h1>
+      <p>
+        提取自墨码书室 &amp; 科研平台的完整视觉主题模板。内置「爆破圣银 / 守护神冰蓝 / 暗夜墨黑羊皮纸金」三种暗色氛围主题、「暗夜墨黑金晕 / 守护神暗黑冰蓝 / 爆破圣银星尘」三种可独立叠加的字体发光颜色，以及「狂舞毛笔 / 魔法宋 / 小魏体 / 宋体」四种字体方案。
+      </p>
+      <a class="cta" href="#themes">探索主题系统 ↓</a>
+    </div>
+    <div class="line" aria-hidden="true"></div>
+  </header>
+
+  <!-- 双栏主体内容 -->
+  <div class="content-wrap">
+    <!-- 左侧粘性目录 -->
+    <aside class="toc" aria-label="模板目录">
+      <div class="toc-head-row">
+        <span class="toc-head-title">目录索引</span>
+      </div>
+      <div class="toc-search">
+        <input type="search" placeholder="示例输入框样式…" aria-label="示例输入框" />
+      </div>
+      <nav>
+        <a class="toc-file active" href="#themes">01 · 三色主题变量</a>
+        <a class="toc-file" href="#fonts">02 · 四种字体模式</a>
+        <a class="toc-file" href="#fcolors">03 · 字体颜色发光</a>
+        <a class="toc-file" href="#components">04 · 玻璃卡片与组件</a>
+        <a class="toc-file" href="#usage">05 · 新项目接入方式</a>
+      </nav>
+    </aside>
+
+    <!-- 右侧主内容区 -->
+    <main>
+      <!-- Section 1: 三种颜色主题 -->
+      <section id="themes">
+        <h2>三色主题<span>THREE PALETTES</span></h2>
+        <p class="sec-desc">
+          通过 <code>html[data-theme="..."]</code> 切换整套 CSS 变量，自动联动星空迷雾背景、文字发光阴影、按钮渐变和毛玻璃边框。
+        </p>
+
+        <div class="glass-bar">
+          <span class="badge primary">当前主题：<span data-theme-label>爆破圣银</span></span>
+          <div class="filter-pills">
+            <button class="filter-pill" type="button" data-set-theme="bombarda">爆破圣银 (bombarda)</button>
+            <button class="filter-pill" type="button" data-set-theme="patronus">守护神 · 冰蓝 (patronus)</button>
+            <button class="filter-pill" type="button" data-set-theme="obsidian">暗夜墨黑 · 羊皮纸金 (obsidian)</button>
+          </div>
+        </div>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>核心色板 Token 实时预览</h3>
+            <div class="file-meta">
+              <span class="path mono">theme.css · CSS Custom Properties</span>
+              <span class="badge">3 Themes</span>
+            </div>
+          </div>
+          <div class="cell-md">
+            <table>
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>用途</th>
+                  <th>示例效果</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>--bg-base / --bg-center</code></td>
+                  <td>深空底色与径向中心光晕</td>
+                  <td>页面全景背景 + 星空微粒</td>
+                </tr>
+                <tr>
+                  <td><code>--surface / --surface-2</code></td>
+                  <td>毛玻璃面板与嵌套深色底板</td>
+                  <td>卡片、导航栏、代码块背景</td>
+                </tr>
+                <tr>
+                  <td><code>--title-core / --title-shadow</code></td>
+                  <td>Logo 与 Hero 大标题发光描边</td>
+                  <td>暗核外发光魔法质感</td>
+                </tr>
+                <tr>
+                  <td><code>--accent / --btn-glow</code></td>
+                  <td>强调色、边框高光与按钮流光</td>
+                  <td>交互高亮与胶囊按钮</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- Section 2: 四种字体 -->
+      <section id="fonts">
+        <h2>四种字体<span>FOUR TYPEFACES</span></h2>
+        <p class="sec-desc">
+          通过 <code>html[data-font="..."]</code> 切换四套字体栈，英文与数字优先使用 <code>HP-En</code>，中文分别匹配狂舞毛笔、魔法宋、小魏体或系统宋体。
+        </p>
+
+        <div class="glass-bar">
+          <span class="badge primary" data-font-label>字体：狂舞毛笔</span>
+          <div class="filter-pills">
+            <button class="filter-pill" type="button" data-set-font="brush">🖌 狂舞毛笔 (brush)</button>
+            <button class="filter-pill" type="button" data-set-font="magic">✒ 魔法宋 (magic)</button>
+            <button class="filter-pill" type="button" data-set-font="xiaowei">✎ 小魏体 (xiaowei)</button>
+            <button class="filter-pill" type="button" data-set-font="song">宋 宋体 (song)</button>
+          </div>
+        </div>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>字形与中英文混排展示 · Typography Specimen 2026</h3>
+            <div class="file-meta">
+              <span class="path mono">./fonts/hp-en.woff2 · hp-cn.woff2 · hp-brush.woff2 · hp-xiaowei.woff2</span>
+            </div>
+          </div>
+          <div class="cell-md">
+            <h4>大字标题与正文行文效果</h4>
+            <p>
+              落霞与孤鹜齐飞，秋水共长天一色。Ink &amp; Code Studio — 0123456789 ABCDEFG abcdefg。
+            </p>
+            <blockquote>
+              “点上方任意字体按钮，整个页面的标题、正文、按钮与引文都会立即切换为对应字体，并持久保存在浏览器本地。”
+            </blockquote>
+          </div>
+        </article>
+      </section>
+
+      <!-- Section 3: 字体颜色发光 -->
+      <section id="fcolors">
+        <h2>字体颜色<span>GLOW FONT COLORS</span></h2>
+        <p class="sec-desc">
+          通过 <code>html[data-fcolor="..."]</code> 独立切换标题发光字色，可与任意主题叠加；缺省或 <code>auto</code> 时跟随当前主题。点击下方任意卡片即可应用对应字色。
+        </p>
+
+        <div class="glass-bar">
+          <span class="badge primary" data-fcolor-label>字色：跟随主题</span>
+          <div class="filter-pills">
+            <button class="filter-pill" type="button" data-set-fcolor="auto">跟随主题 (auto)</button>
+            <button class="filter-pill" type="button" data-set-fcolor="gold">暗夜墨黑金晕 (gold)</button>
+            <button class="filter-pill" type="button" data-set-fcolor="ice">守护神暗黑冰蓝 (ice)</button>
+            <button class="filter-pill" type="button" data-set-fcolor="silver">爆破圣银星尘 (silver)</button>
+          </div>
+        </div>
+
+        <div class="fcolor-row">
+          <button class="fcolor-card fcolor-scope" type="button" data-fcolor="gold" data-set-fcolor="gold">
+            <span class="fc-motto">能力越大，<br />责任越大。</span>
+            <span class="fc-en">WITH GREAT POWER COMES GREAT RESPONSIBILITY</span>
+            <span class="fc-name">暗夜墨黑金晕</span>
+          </button>
+          <button class="fcolor-card fcolor-scope" type="button" data-fcolor="ice" data-set-fcolor="ice">
+            <span class="fc-motto">能力越大，<br />责任越大。</span>
+            <span class="fc-en">WITH GREAT POWER COMES GREAT RESPONSIBILITY</span>
+            <span class="fc-name">守护神暗黑冰蓝</span>
+          </button>
+          <button class="fcolor-card fcolor-scope" type="button" data-fcolor="silver" data-set-fcolor="silver">
+            <span class="fc-motto">能力越大，<br />责任越大。</span>
+            <span class="fc-en">WITH GREAT POWER COMES GREAT RESPONSIBILITY</span>
+            <span class="fc-name">爆破圣银星尘</span>
+          </button>
+        </div>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>字色变量说明</h3>
+            <div class="file-meta">
+              <span class="path mono">theme.css · html[data-fcolor] 变量覆盖</span>
+              <span class="badge">3 Colors + Auto</span>
+            </div>
+          </div>
+          <div class="cell-md">
+            <p>
+              字色预设只覆盖 <code>--title-core / --title-shadow / --h2-color / --h2-shadow</code> 四个标题发光变量，
+              不改动背景、按钮与正文配色，因此可以与 <code>bombarda / patronus / obsidian</code> 任意主题自由组合，
+              切换状态同样写入 localStorage 持久保存。
+            </p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Section 4: 基础组件 -->
+      <section id="components">
+        <h2>组件样式<span>UI COMPONENTS</span></h2>
+        <p class="sec-desc">
+          原站提取的玻璃卡片、状态徽章、操作按钮、表单输入框与带复制按钮的代码块。
+        </p>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>按钮、徽章与表单控件</h3>
+            <div class="file-meta">
+              <span class="badge primary">主徽章</span>
+              <span class="badge">常规标签</span>
+              <span class="badge badge-star">★ 重点标记</span>
+              <span class="badge badge-mastered">✓ 已完成</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+            <button class="fa-btn primary" type="button">主操作按钮</button>
+            <button class="fa-btn" type="button">次级按钮</button>
+            <button class="fa-btn ok" type="button">成功状态</button>
+            <button class="fa-btn danger" type="button">危险操作</button>
+          </div>
+          <input class="input-field" type="text" placeholder="主题样式输入框（聚焦时带有边框高光与外圈光晕）" />
+        </article>
+      </section>
+
+      <!-- Section 5: 快速接入 -->
+      <section id="usage">
+        <h2>快速接入<span>QUICK START</span></h2>
+        <p class="sec-desc">
+          将本文件夹内的 <code>fonts/</code>、<code>theme.css</code> 和 <code>theme.js</code> 复制到新项目根目录，并在 HTML 中引入即可。
+        </p>
+
+        <div class="codeblock">
+          <button class="copy-btn" type="button">复制</button>
+          <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="zh-CN" data-theme="bombarda" data-font="brush"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8" /&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0" /&gt;
+  &lt;title&gt;我的新页面&lt;/title&gt;
+  &lt;link rel="stylesheet" href="./theme.css" /&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;!-- 你的页面内容，可用 data-set-theme / data-set-font / data-set-fcolor 绑定控件 --&gt;
+  &lt;script src="./theme.js"&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <div class="logo">墨码书室<span>THEME TEMPLATE</span></div>
+    <p>3 种配色主题 · 3 种字体颜色 · 4 种字体模式 · 零构建依赖开箱即用</p>
+    <small>提取自 ink-studio · 主题源自 墨云书室</small>
+  </footer>
+
+  <button id="toTop" type="button">回到顶部 ↑</button>
+
+  <script src="./theme.js"></script>
+</body>
+</html>
