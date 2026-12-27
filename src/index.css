@@ -1611,6 +1611,17 @@ html[data-theme="dark"] .panel-header {
   align-items: center;
   padding-right: 176px;
 }
+.edit-topbar {
+  height: 52px;
+  padding: 0 198px 0 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+  background: var(--bg-panel);
+}
 .settings-main {
   padding: 20px 28px;
 }
@@ -1680,7 +1691,8 @@ html[data-theme="dark"] .panel-header {
 
 @media (max-width: 960px) {
   .top-toolbar,
-  .subpage-header {
+  .subpage-header,
+  .edit-topbar {
     padding-right: 54px;
   }
   .lib-search-row {

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { RotateCcw, Eraser, ArrowLeftRight, ScanLine, RotateCw, FlipHorizontal2, Lightbulb } from 'lucide-react';
+import { RotateCcw, Eraser, ArrowLeftRight, ScanLine, RotateCw, FlipHorizontal2, Lightbulb, Save } from 'lucide-react';
 import type { AppSettings, BoardGrid, Piece, PieceType, Pos, Side } from '../types/xiangqi';
 import {
   cloneGrid,
@@ -177,20 +177,12 @@ export const EditBoardMode: React.FC<EditBoardModeProps> = ({
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--bg-panel)', minHeight: 0 }}>
       {/* Top Bar */}
-      <div
-        style={{
-          height: 52,
-          padding: '0 20px',
-          borderBottom: '1px solid var(--border)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexShrink: 0,
-        }}
-      >
+      <div className="edit-topbar">
         <button className="btn" onClick={onCancel}>取消</button>
         <div style={{ fontSize: 16, fontWeight: 700 }}>编辑局面</div>
-        <button className="btn btn-primary" onClick={handleDone}>完成</button>
+        <button className="btn btn-primary" onClick={handleDone}>
+          <Save size={14} /> 保存局面
+        </button>
       </div>
 
       {/* Main content */}

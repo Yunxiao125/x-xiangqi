@@ -530,7 +530,7 @@ export const SettingsPage: React.FC<{
           {sec === 'about' && (
             <div style={{ paddingTop: 10, fontSize: 13.5, lineHeight: 1.9 }}>
               <div><b>x象棋（桌面完全解锁版）</b></div>
-              <div>版本：v1.0.0 · 本地解锁全部功能</div>
+              <div>版本：v1.0.1 · 本地解锁全部功能</div>
               <div>内置象棋原生引擎：<b>Pikafish 2026-09-06</b>（NNUE 通用版）</div>
               <div>内置揭棋原生引擎：<b>AB-JChess 2.1（2026-12-15 大网络 NNUE）</b></div>
               <div>内置浏览器备选引擎：<b>Pikafish WASM + NNUE（SIMD128 + Pthreads）</b></div>
