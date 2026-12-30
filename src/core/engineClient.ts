@@ -271,7 +271,7 @@ class UnifiedEngineClient {
           const line = rawLine.trim();
           if (!line) continue;
           if (line.startsWith('id name ')) {
-            this.engineName = line.slice(8).trim() + '（原生桌面）';
+            this.engineName = line.slice(8).trim() + '（原生引擎）';
           }
           if (line === 'uciok') {
             window.clearTimeout(timeout);

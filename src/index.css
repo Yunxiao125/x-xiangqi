@@ -1722,11 +1722,14 @@ html, body {
   .top-toolbar,
   .subpage-header,
   .edit-topbar {
-    padding-top: max(0px, env(safe-area-inset-top));
+    box-sizing: border-box;
+    min-height: 48px;
+    height: calc(var(--toolbar-h) + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
   }
   .theme-switcher-fab {
     top: calc(7px + env(safe-area-inset-top));
-    right: calc(10px + env(safe-area-inset-right));
+    right: calc(8px + env(safe-area-inset-right));
   }
 }
 @media (max-width: 1360px) {
@@ -1735,4 +1738,100 @@ html, body {
   }
 }
 
+/* Mobile edge-to-edge board & toolbar overlap fixes */
+@media (max-width: 900px) {
+  .top-toolbar {
+    justify-content: flex-start;
+    padding-left: 4px;
+    padding-right: 48px;
+    gap: 1px;
+    flex-wrap: nowrap;
+  }
+  .tb-btn {
+    padding: 6px 7px;
+    flex-shrink: 0;
+  }
+  .ws-col-center {
+    padding: 0 !important;
+    width: 100%;
+    min-width: 0;
+  }
+  .board-stage {
+    gap: 2px;
+    width: 100%;
+    justify-content: center;
+  }
+  .eval-bar {
+    width: 6px !important;
+    min-width: 6px !important;
+    border-radius: 3px;
+  }
+  .board-surface {
+    border-radius: 0;
+  }
+  .playback-bar {
+    padding: 4px 6px;
+    gap: 6px;
+  }
+  .footer-bar {
+    font-size: 10.5px;
+    padding: 0 6px 4px;
+  }
+  .theme-switcher-fab {
+    right: calc(6px + env(safe-area-inset-right));
+  }
+}
 
+/* Minimal Mode: ONLY chessboard + engine analysis moves */
+.minimal-engine-pane {
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  flex-shrink: 0;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+  min-height: 0;
+}
+.minimal-engine-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  background: var(--bg-panel);
+}
+html[data-minimal="true"] .nav-rail,
+html[data-minimal="true"] .theme-switcher-fab,
+html[data-minimal="true"] .top-toolbar,
+html[data-minimal="true"] .playback-bar,
+html[data-minimal="true"] .footer-bar,
+html[data-minimal="true"] .eval-bar,
+html[data-minimal="true"] .splitter-v {
+  display: none !important;
+}
+html[data-minimal="true"] .ws-col-center {
+  padding: 0 !important;
+  justify-content: center;
+}
+html[data-minimal="true"] .board-stage {
+  gap: 0 !important;
+}
+@media (max-width: 900px) {
+  .minimal-engine-pane {
+    width: 100%;
+    flex: 1;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    min-height: 200px;
+  }
+  html[data-minimal="true"] .ws-col-center {
+    flex: none;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  html[data-minimal="true"] .board-surface {
+    border-radius: 0;
+  }
+}

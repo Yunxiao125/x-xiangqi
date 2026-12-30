@@ -53,7 +53,7 @@ export const EnginePanel: React.FC<EnginePanelProps> = ({
             style={{ fontSize: 10, padding: '1px 6px' }}
             title={engineState.message}
           >
-            {engineState.backend === 'native' ? '原生桌面' : engineState.backend === 'wasm' ? 'WASM' : '内置JS'}
+            {engineState.backend === 'native' ? '原生引擎' : engineState.backend === 'wasm' ? 'WASM' : '内置JS'}
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>

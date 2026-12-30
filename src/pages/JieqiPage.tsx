@@ -25,6 +25,9 @@ import {
   FlipHorizontal2,
   FileText,
   ClipboardPaste,
+  Menu,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import type { AppSettings, BoardGrid, EngineLine, PieceType, Pos, Side } from '../types/xiangqi';
 import {
@@ -94,8 +97,11 @@ function getActiveLine(tree: JieqiTreeState): JieqiGameNode[] {
 
 export const JieqiPage: React.FC<{
   settings: AppSettings;
+  onUpdateSettings?: (patch: Partial<AppSettings>) => void;
+  onOpenMobileMenu?: () => void;
   onToast: (msg: string) => void;
-}> = ({ settings, onToast }) => {
+}> = ({ settings, onUpdateSettings, onOpenMobileMenu, onToast }) => {
+  const isMinimal = settings.viewMode === 'minimal';
   const savedJieqi = useMemo(
     () =>
       storage.loadSession<{
@@ -186,15 +192,23 @@ export const JieqiPage: React.FC<{
     return generateLegalMovesFrom(cur.grid, selected.r, selected.c, true);
   }, [selected, cur]);
 
-  // Responsive board sizing
+  // Responsive board sizing (edge-to-edge on mobile!)
   useEffect(() => {
     if (editMode) return;
     const el = centerRef.current;
     if (!el) return;
+    const minimalNow = settings.viewMode === 'minimal';
     const measure = (w: number, h: number) => {
-      const maxW = Math.max(240, w - 36);
-      const maxH = Math.max(260, (h - 62) / 1.11);
-      setBoardSize(Math.floor(Math.min(maxW, maxH, 580)));
+      const mobile = window.innerWidth <= 900;
+      if (mobile) {
+        const evalReserve = !minimalNow && settings.showEvalBar ? 8 : 0;
+        const maxW = Math.max(240, w - evalReserve);
+        setBoardSize(Math.floor(Math.min(maxW, 640)));
+      } else {
+        const maxW = Math.max(240, w - (minimalNow ? 12 : 36));
+        const maxH = Math.max(260, (h - (minimalNow ? 12 : 62)) / 1.11);
+        setBoardSize(Math.floor(Math.min(maxW, maxH, 680)));
+      }
     };
     const initRect = el.getBoundingClientRect();
     if (initRect.width > 0 && initRect.height > 0) measure(initRect.width, initRect.height);
@@ -203,8 +217,16 @@ export const JieqiPage: React.FC<{
       measure(r.width, r.height);
     });
     ro.observe(el);
-    return () => ro.disconnect();
-  }, [editMode]);
+    const onWinResize = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0) measure(r.width, r.height);
+    };
+    window.addEventListener('resize', onWinResize);
+    return () => {
+      window.removeEventListener('resize', onWinResize);
+      ro.disconnect();
+    };
+  }, [editMode, settings.viewMode, settings.showEvalBar]);
 
   // Live streaming analysis using AB-JChess 2.1 NNUE (falls back to JS if unavailable / non-standard FEN)
   useEffect(() => {
@@ -765,8 +787,23 @@ export const JieqiPage: React.FC<{
 
   return (
     <div className="main-stage">
-      {/* Full 10-button Jieqi Toolbar matching xiangqiai.com/#/jieqi */}
+      {/* Full Jieqi Toolbar matching xiangqiai.com/#/jieqi + mobile menu & minimal toggle */}
       <header className="top-toolbar">
+        {onOpenMobileMenu && (
+          <button className="mobile-menu-btn" onClick={onOpenMobileMenu} aria-label="菜单">
+            <Menu size={20} />
+          </button>
+        )}
+        {onUpdateSettings && (
+          <button
+            className={`tb-btn ${isMinimal ? 'active' : ''}`}
+            onClick={() => onUpdateSettings({ viewMode: isMinimal ? 'standard' : 'minimal' })}
+            title="极简模式：只显示棋盘和分析着法"
+            aria-label="极简模式"
+          >
+            {isMinimal ? <Minimize2 size={16} /> : <Maximize2 size={16} />} <span>极简</span>
+          </button>
+        )}
         <button className="tb-btn" onClick={handleNewGame} title="新局 (N)">
           <FilePlus2 size={16} /> <span>新局</span>
         </button>
@@ -809,6 +846,7 @@ export const JieqiPage: React.FC<{
 
       <div className="workspace">
         {/* Left Column */}
+        {!isMinimal && (
         <div className="ws-col" style={{ width: leftW }}>
           <div className="panel-box" style={{ flex: 1 }}>
             <div className="panel-body">
@@ -957,6 +995,7 @@ export const JieqiPage: React.FC<{
             </div>
           </div>
         </div>
+        )}
 
         <div className="splitter-v" onMouseDown={(e) => startResize('left', e.clientX)} />
 
@@ -1012,7 +1051,8 @@ export const JieqiPage: React.FC<{
 
         <div className="splitter-v" onMouseDown={(e) => startResize('right', e.clientX)} />
 
-        {/* Right Engine + Evaluation */}
+        {/* Right Engine + Evaluation (hidden in minimal mode) */}
+        {!isMinimal && (
         <div className="ws-col" style={{ width: rightW, position: 'relative' }}>
           <div className="panel-box" style={{ flex: 1 }}>
             <div className="panel-header">
@@ -1149,6 +1189,75 @@ export const JieqiPage: React.FC<{
                 onSelectNode={(id) => setTree((prev) => ({ ...prev, currentId: id }))}
                 height={110}
               />
+            )}
+          </div>
+        </div>
+        )}
+
+        {/* Mobile / Minimal Engine Moves Pane */}
+        <div className={isMinimal ? 'minimal-engine-pane' : 'mobile-tabs-area'}>
+          <div className="minimal-engine-bar">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button
+                className={`btn btn-sm ${analyzing ? 'btn-primary' : 'btn-outline-accent'}`}
+                onClick={() => setAnalyzing((v) => !v)}
+              >
+                <Search size={13} /> {analyzing ? '停止分析' : '开始分析'}
+              </button>
+              <span
+                className={`badge ${jqEngine.backend === 'native-abj' ? 'badge-green' : 'badge-amber'}`}
+                style={{ fontSize: 10.5, padding: '1px 6px', whiteSpace: 'nowrap' }}
+              >
+                {jqEngine.backend === 'native-abj' ? 'AB-JChess 2.1' : 'JS 引擎'}
+              </span>
+            </div>
+            {isMinimal && onUpdateSettings && (
+              <button
+                className="btn btn-sm"
+                onClick={() => onUpdateSettings({ viewMode: 'standard' })}
+                title="退出极简模式"
+              >
+                <Minimize2 size={13} /> 退出极简
+              </button>
+            )}
+          </div>
+          <div className="panel-body" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+            {lines.length === 0 ? (
+              <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 12.5, padding: '24px 12px' }}>
+                点击「开始分析」查看揭棋推荐着法
+              </div>
+            ) : (
+              lines.map((l) => (
+                <div key={l.multipv} className="engine-card">
+                  <div className="engine-card-meta">
+                    <span className={`score-pill ${l.score >= 0 ? 'red' : 'black'}`}>
+                      {l.score >= 0 ? `红分 ${l.score}` : `黑分 ${Math.abs(l.score)}`}
+                    </span>
+                    <span>深度 {l.depth}</span>
+                    <span>{(l.timeMs / 1000).toFixed(2)}s</span>
+                  </div>
+                  <div className="pv-text">
+                    {(l.pvZh || l.pv).map((mv, i) => {
+                      const mvSide = i % 2 === 0 ? cur.side : oppSide(cur.side);
+                      return (
+                        <span
+                          key={i}
+                          className={`pv-move ${mvSide}`}
+                          onClick={() => {
+                            const first = l.pv[0];
+                            if (first) {
+                              const parsed = parseUci(first);
+                              if (parsed) commitMove(parsed.from, parsed.to);
+                            }
+                          }}
+                        >
+                          {mv}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
             )}
           </div>
         </div>

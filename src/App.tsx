@@ -157,7 +157,9 @@ export function App() {
     };
     applyInkTheme(settings.uiTheme, settings.uiFont, settings.uiFontColor);
     document.documentElement.setAttribute('data-accent', settings.accent);
-  }, [settings.uiTheme, settings.uiFont, settings.uiFontColor, settings.accent]);
+    const minimalActive = settings.viewMode === 'minimal' && (route === 'analyze' || route === 'jieqi');
+    document.documentElement.setAttribute('data-minimal', minimalActive ? 'true' : 'false');
+  }, [settings.uiTheme, settings.uiFont, settings.uiFontColor, settings.accent, settings.viewMode, route]);
 
   // Register global window.InkTheme API bridge
   useEffect(() => {
@@ -421,7 +423,14 @@ export function App() {
         />
       )}
 
-      {route === 'jieqi' && <JieqiPage settings={settings} onToast={showToast} />}
+      {route === 'jieqi' && (
+        <JieqiPage
+          settings={settings}
+          onUpdateSettings={updateSettings}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          onToast={showToast}
+        />
+      )}
 
       {route === 'jieqi-play' && (
         <JieqiPlayPage

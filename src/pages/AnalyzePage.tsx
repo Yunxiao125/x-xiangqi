@@ -18,6 +18,8 @@ import {
   ChevronsRight,
   Menu,
   ChevronDown,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import type {
   AppSettings,
@@ -160,15 +162,23 @@ export const AnalyzePage: React.FC<AnalyzePageProps> = ({
     return parseUci(curNode.uci);
   }, [curNode.uci]);
 
-  // Dynamically size board to fit center pane cleanly
+  // Dynamically size board to fit center pane cleanly (flush edge-to-edge on mobile!)
   useEffect(() => {
     if (editMode) return;
     const el = centerRef.current;
     if (!el) return;
+    const minimalNow = settings.viewMode === 'minimal';
     const measure = (w: number, h: number) => {
-      const maxW = Math.max(240, w - 36);
-      const maxH = Math.max(260, (h - 62) / 1.11);
-      setBoardSize(Math.floor(Math.min(maxW, maxH, 600)));
+      const mobile = window.innerWidth <= 900;
+      if (mobile) {
+        const evalReserve = !minimalNow && settings.showEvalBar ? 8 : 0;
+        const maxW = Math.max(240, w - evalReserve);
+        setBoardSize(Math.floor(Math.min(maxW, 640)));
+      } else {
+        const maxW = Math.max(240, w - (minimalNow ? 12 : 36));
+        const maxH = Math.max(260, (h - (minimalNow ? 12 : 62)) / 1.11);
+        setBoardSize(Math.floor(Math.min(maxW, maxH, 680)));
+      }
     };
     const initRect = el.getBoundingClientRect();
     if (initRect.width > 0 && initRect.height > 0) measure(initRect.width, initRect.height);
@@ -177,8 +187,16 @@ export const AnalyzePage: React.FC<AnalyzePageProps> = ({
       measure(r.width, r.height);
     });
     ro.observe(el);
-    return () => ro.disconnect();
-  }, [editMode]);
+    const onWinResize = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0) measure(r.width, r.height);
+    };
+    window.addEventListener('resize', onWinResize);
+    return () => {
+      window.removeEventListener('resize', onWinResize);
+      ro.disconnect();
+    };
+  }, [editMode, settings.viewMode, settings.showEvalBar]);
 
   // Subscribe to live engine lines
   useEffect(() => {
@@ -740,6 +758,14 @@ export const AnalyzePage: React.FC<AnalyzePageProps> = ({
         <button className="mobile-menu-btn" onClick={onOpenMobileMenu} aria-label="菜单">
           <Menu size={20} />
         </button>
+        <button
+          className={`tb-btn ${isMinimal ? 'active' : ''}`}
+          onClick={() => onUpdateSettings({ viewMode: isMinimal ? 'standard' : 'minimal' })}
+          title="极简模式 (P)：只显示棋盘和分析着法"
+          aria-label="极简模式"
+        >
+          {isMinimal ? <Minimize2 size={16} /> : <Maximize2 size={16} />} <span>极简</span>
+        </button>
         <button className="tb-btn" onClick={handleNewGame} title="新局 (N)">
           <FilePlus2 size={16} /> <span>{t(lang, 'tbNew')}</span>
         </button>
@@ -884,27 +910,24 @@ export const AnalyzePage: React.FC<AnalyzePageProps> = ({
           </>
         )}
 
-        {/* Mobile Tabs Area */}
-        <div className="mobile-tabs-area">
-          <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', padding: '4px 8px', gap: 6 }}>
-            {([
-              ['engine', '引擎'],
-              ['moves', '着法'],
-              ['detail', '本步'],
-              ['eval', '局势'],
-            ] as const).map(([k, l]) => (
+        {isMinimal && (
+          <div className="minimal-engine-pane">
+            <div className="minimal-engine-bar">
               <button
-                key={k}
-                className={`btn btn-sm ${mobileTab === k ? 'btn-primary' : ''}`}
-                style={{ flex: 1 }}
-                onClick={() => setMobileTab(k)}
+                className={`btn btn-sm ${analyzing ? 'btn-primary' : 'btn-outline-accent'}`}
+                onClick={() => setAnalyzing((v) => !v)}
               >
-                {l}
+                <Search size={13} /> {analyzing ? '停止分析' : '开始分析'}
               </button>
-            ))}
-          </div>
-          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
-            {mobileTab === 'engine' && (
+              <button
+                className="btn btn-sm"
+                onClick={() => onUpdateSettings({ viewMode: 'standard' })}
+                title="退出极简模式 (P)"
+              >
+                <Minimize2 size={13} /> 退出极简
+              </button>
+            </div>
+            <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
               <EnginePanel
                 lines={engineLines}
                 fen={curNode.fen}
@@ -915,37 +938,74 @@ export const AnalyzePage: React.FC<AnalyzePageProps> = ({
                 onToggleAnalyze={() => setAnalyzing((v) => !v)}
                 onPlayPvMove={(uci) => makeMove(uci)}
               />
-            )}
-            {mobileTab === 'moves' && (
-              <MoveListPanel
-                tree={tree}
-                settings={settings}
-                hasAnalysisResult={hasAnalysisResult}
-                onSelectNode={(id) => onTreeChange({ ...tree, currentId: id })}
-                onOpenGameAnalysis={() => setShowAnalysisModal(true)}
-              />
-            )}
-            {mobileTab === 'detail' && (
-              <MoveDetailPanel
-                tree={tree}
-                settings={settings}
-                onUpdateSettings={onUpdateSettings}
-                onStepPrev={goPrev}
-                onStepNext={goNext}
-                onSelectNode={(id) => onTreeChange({ ...tree, currentId: id })}
-                onUpdateComment={(id, comment) => onTreeChange(updateNodeComment(tree, id, comment))}
-                onDeleteNode={(id) => onTreeChange(deleteNodeSubtree(tree, id))}
-                onReorderChild={(pid, cid, dir) => onTreeChange(reorderChild(tree, pid, cid, dir))}
-                onSaveMistake={() => onToast('已保存到错题本')}
-                onThoroughAnalyze={handleMoveNow}
-                onOpenThoroughCfg={() => setShowThoroughCfg(true)}
-              />
-            )}
-            {mobileTab === 'eval' && (
-              <EvalGraph line={activeLine} currentId={tree.currentId} onSelectNode={(id) => onTreeChange({ ...tree, currentId: id })} lang={lang} />
-            )}
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* Mobile Tabs Area (hidden in minimal mode) */}
+        {!isMinimal && (
+          <div className="mobile-tabs-area">
+            <div className="mobile-tab-bar" style={{ display: 'flex', borderBottom: '1px solid var(--border)', padding: '4px 8px', gap: 6 }}>
+              {([
+                ['engine', '引擎'],
+                ['moves', '着法'],
+                ['detail', '本步'],
+                ['eval', '局势'],
+              ] as const).map(([k, l]) => (
+                <button
+                  key={k}
+                  className={`btn btn-sm ${mobileTab === k ? 'btn-primary' : ''}`}
+                  style={{ flex: 1 }}
+                  onClick={() => setMobileTab(k)}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+            <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
+              {mobileTab === 'engine' && (
+                <EnginePanel
+                  lines={engineLines}
+                  fen={curNode.fen}
+                  analyzing={analyzing}
+                  engineState={engineState}
+                  settings={settings}
+                  onUpdateSettings={onUpdateSettings}
+                  onToggleAnalyze={() => setAnalyzing((v) => !v)}
+                  onPlayPvMove={(uci) => makeMove(uci)}
+                />
+              )}
+              {mobileTab === 'moves' && (
+                <MoveListPanel
+                  tree={tree}
+                  settings={settings}
+                  hasAnalysisResult={hasAnalysisResult}
+                  onSelectNode={(id) => onTreeChange({ ...tree, currentId: id })}
+                  onOpenGameAnalysis={() => setShowAnalysisModal(true)}
+                />
+              )}
+              {mobileTab === 'detail' && (
+                <MoveDetailPanel
+                  tree={tree}
+                  settings={settings}
+                  onUpdateSettings={onUpdateSettings}
+                  onStepPrev={goPrev}
+                  onStepNext={goNext}
+                  onSelectNode={(id) => onTreeChange({ ...tree, currentId: id })}
+                  onUpdateComment={(id, comment) => onTreeChange(updateNodeComment(tree, id, comment))}
+                  onDeleteNode={(id) => onTreeChange(deleteNodeSubtree(tree, id))}
+                  onReorderChild={(pid, cid, dir) => onTreeChange(reorderChild(tree, pid, cid, dir))}
+                  onSaveMistake={() => onToast('已保存到错题本')}
+                  onThoroughAnalyze={handleMoveNow}
+                  onOpenThoroughCfg={() => setShowThoroughCfg(true)}
+                />
+              )}
+              {mobileTab === 'eval' && (
+                <EvalGraph line={activeLine} currentId={tree.currentId} onSelectNode={(id) => onTreeChange({ ...tree, currentId: id })} lang={lang} />
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Board Right-Click Context Menu (all 10 actions!) */}

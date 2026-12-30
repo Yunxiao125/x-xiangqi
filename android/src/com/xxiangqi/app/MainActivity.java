@@ -49,8 +49,32 @@ public class MainActivity extends Activity {
             return;
         }
 
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            getWindow().setStatusBarColor(Color.parseColor("#12161a"));
+            getWindow().setNavigationBarColor(Color.parseColor("#12161a"));
+        }
+
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#12161a"));
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int left = 0, top = 0, right = 0, bottom = 0;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets sys = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout()
+                );
+                left = sys.left;
+                top = sys.top;
+                right = sys.right;
+                bottom = sys.bottom;
+            } else {
+                left = insets.getSystemWindowInsetLeft();
+                top = insets.getSystemWindowInsetTop();
+                right = insets.getSystemWindowInsetRight();
+                bottom = insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(left, top, right, bottom);
+            return insets;
+        });
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#12161a"));
